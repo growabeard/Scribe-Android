@@ -529,6 +529,8 @@ class KeyboardUIManager(
         binding.conjugateGridContainer.visibility = View.VISIBLE
         binding.keyboardView.visibility = View.GONE
 
+        matchKeyboardHeight(binding.conjugateGridContainer)
+
         binding.conjugateGridContainer.setBackgroundColor(
             ContextCompat.getColor(
                 context,
@@ -676,6 +678,37 @@ class KeyboardUIManager(
      */
     @ColorInt
     private fun conjugationLabelColor(isDarkMode: Boolean): Int = context.scribeColorInt(R.color.scribe_caption, dark = isDarkMode)
+
+    private fun matchKeyboardHeight(
+        targetView: View,
+        includeToolbar: Boolean = false,
+    ) {
+        val applyHeight = {
+            val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
+                ?: binding.keyboardView.height.takeIf { it > 0 }
+            if (keyboardHeight != null) {
+                val toolbarHeight =
+                    if (includeToolbar) {
+                        binding.commandOptionsBar.measuredHeight.takeIf { it > 0 }
+                            ?: context.resources.getDimensionPixelSize(R.dimen.toolbar_height)
+                    } else {
+                        0
+                    }
+                targetView.updateLayoutParams {
+                    height = keyboardHeight + toolbarHeight
+                }
+                targetView.requestLayout()
+            }
+        }
+
+        val keyboardHeight = binding.keyboardView.measuredHeight.takeIf { it > 0 }
+            ?: binding.keyboardView.height.takeIf { it > 0 }
+        if (keyboardHeight != null) {
+            applyHeight()
+        } else {
+            binding.keyboardView.post { applyHeight() }
+        }
+    }
 
     private fun formatButtonText(
         label: String,
@@ -1104,17 +1137,7 @@ class KeyboardUIManager(
      * Loads emojis from the emoji spec file on a background thread and populates the grid.
      */
     fun showEmojiPalette(language: String) {
-        binding.keyboardView.post {
-            val keyboardHeight = binding.keyboardView.measuredHeight
-            val toolbarHeight =
-                binding.commandOptionsBar.measuredHeight.takeIf { it > 0 }
-                    ?: context.resources.getDimensionPixelSize(R.dimen.toolbar_height)
-
-            binding.emojiPaletteHolder.updateLayoutParams {
-                height = keyboardHeight + toolbarHeight
-            }
-            binding.emojiPaletteHolder.requestLayout()
-        }
+        matchKeyboardHeight(binding.emojiPaletteHolder, includeToolbar = true)
 
         binding.emojiPaletteHolder.visibility = View.VISIBLE
 
